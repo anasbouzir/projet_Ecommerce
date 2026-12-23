@@ -35,7 +35,7 @@ class CustomerLoyalty(models.Model):
         string='Transactions'
     )
 
-    unique_customer_loyalty = models.Constraint(
+    _unique_customer_loyalty = models.Constraint(
     'UNIQUE(partner_id)',
     'A customer can have only one loyalty account.'
 )
