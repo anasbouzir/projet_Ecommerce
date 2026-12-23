@@ -9,6 +9,7 @@
     'depends': ['base', 'sale'],
     'data': [
     'security/ir.model.access.csv',
+    'views/loyalty_views.xml',
     ],
     'installable': True,
     'application': True,
