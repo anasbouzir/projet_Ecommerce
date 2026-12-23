@@ -70,7 +70,32 @@ class CustomerLoyalty(models.Model):
                 'points': points,
                 'description': description,
             })
-
+    def action_open_add_points(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Add Loyalty Points',
+            'res_model': 'customer.loyalty.points.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_account_id': self.id,
+                'default_operation': 'earned',
+            },
+        }
+    def action_open_redeem_points(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Redeem Loyalty Points',
+            'res_model': 'customer.loyalty.points.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_account_id': self.id,
+                'default_operation': 'redeemed',
+            },
+        }
 
 class CustomerLoyaltyTransaction(models.Model):
     _name = 'customer.loyalty.transaction'
