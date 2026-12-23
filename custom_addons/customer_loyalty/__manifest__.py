@@ -7,7 +7,9 @@
     'author': 'SmartShop AI Team',
     'license': 'LGPL-3',
     'depends': ['base', 'sale'],
-    'data': [],
+    'data': [
+    'security/ir.model.access.csv',
+    ],
     'installable': True,
     'application': True,
 }
