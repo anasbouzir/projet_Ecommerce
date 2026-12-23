@@ -1,16 +1,107 @@
-from odoo import models, fields
+
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class CustomerLoyalty(models.Model):
     _name = 'customer.loyalty'
-    _description = 'Customer Loyalty'
+    _description = 'Customer Loyalty Account'
 
     name = fields.Char(
-        string='Loyalty Program',
+        string='Account Name',
         required=True
+    )
+
+    partner_id = fields.Many2one(
+        'res.partner',
+        string='Customer',
+        required=True
+    )
+
+    points_balance = fields.Integer(
+        string='Points Balance',
+        default=0,
+        readonly=True
     )
 
     active = fields.Boolean(
         string='Active',
         default=True
+    )
+
+    transaction_ids = fields.One2many(
+        'customer.loyalty.transaction',
+        'account_id',
+        string='Transactions'
+    )
+
+    unique_customer_loyalty = models.Constraint(
+    'UNIQUE(partner_id)',
+    'A customer can have only one loyalty account.'
+)
+
+    def add_points(self, points, description='Points earned'):
+        for account in self:
+            if points <= 0:
+                raise ValidationError("Points must be positive.")
+
+            account.points_balance += points
+
+            self.env['customer.loyalty.transaction'].create({
+                'account_id': account.id,
+                'transaction_type': 'earned',
+                'points': points,
+                'description': description,
+            })
+
+    def redeem_points(self, points, description='Points redeemed'):
+        for account in self:
+            if points <= 0:
+                raise ValidationError("Points must be positive.")
+
+            if points > account.points_balance:
+                raise ValidationError("Insufficient loyalty points.")
+
+            account.points_balance -= points
+
+            self.env['customer.loyalty.transaction'].create({
+                'account_id': account.id,
+                'transaction_type': 'redeemed',
+                'points': points,
+                'description': description,
+            })
+
+
+class CustomerLoyaltyTransaction(models.Model):
+    _name = 'customer.loyalty.transaction'
+    _description = 'Loyalty Points Transaction'
+    _order = 'date desc, id desc'
+
+    account_id = fields.Many2one(
+        'customer.loyalty',
+        string='Loyalty Account',
+        required=True,
+        ondelete='cascade'
+    )
+
+    transaction_type = fields.Selection(
+        [
+            ('earned', 'Points Earned'),
+            ('redeemed', 'Points Redeemed'),
+        ],
+        string='Transaction Type',
+        required=True
+    )
+
+    points = fields.Integer(
+        string='Points',
+        required=True
+    )
+
+    description = fields.Char(string='Description')
+
+    date = fields.Datetime(
+        string='Date',
+        default=fields.Datetime.now,
+        required=True
     )
