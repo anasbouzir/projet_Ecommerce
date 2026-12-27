@@ -70,6 +70,23 @@ class CustomerLoyalty(models.Model):
                 'points': points,
                 'description': description,
             })
+
+    def reverse_points(self, points, description='Points reversed'):
+        for account in self:
+            if points <= 0:
+                raise ValidationError("Points must be positive.")
+
+            account.write({
+                'points_balance': account.points_balance - points
+            })
+
+            self.env['customer.loyalty.transaction'].create({
+                'account_id': account.id,
+                'transaction_type': 'reversed',
+                'points': points,
+                'description': description,
+            })
+
     def action_open_add_points(self):
         self.ensure_one()
         return {
@@ -110,12 +127,13 @@ class CustomerLoyaltyTransaction(models.Model):
     )
 
     transaction_type = fields.Selection(
-        [
-            ('earned', 'Points Earned'),
-            ('redeemed', 'Points Redeemed'),
-        ],
-        string='Transaction Type',
-        required=True
+    [
+        ('earned', 'Points Earned'),
+        ('redeemed', 'Points Redeemed'),
+        ('reversed', 'Points Reversed'),
+    ],
+    string='Transaction Type',
+    required=True
     )
 
     points = fields.Integer(

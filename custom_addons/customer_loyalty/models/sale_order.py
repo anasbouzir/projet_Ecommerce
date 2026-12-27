@@ -69,13 +69,19 @@ class SaleOrder(models.Model):
 
             if points > 0:
 
-                # Chercher le compte fidélité du client
-                account = self.env['customer.loyalty'].search(
+                # Chercher le compte, même s'il est désactivé
+                account = self.env['customer.loyalty'].with_context(
+                    active_test=False
+                ).search(
                     [('partner_id', '=', partner.id)],
                     limit=1
                 )
 
-                # Créer un compte s'il n'existe pas
+                # Réactiver le compte s'il existe
+                if account and not account.active:
+                    account.write({'active': True})
+
+                # Créer un compte uniquement s'il n'existe pas
                 if not account:
                     account = self.env['customer.loyalty'].create({
                         'name': 'Loyalty - ' + partner.name,
@@ -94,5 +100,23 @@ class SaleOrder(models.Model):
                 'loyalty_points_awarded': points,
                 'loyalty_account_id': account.id if account else False,
             })
+
+        return result
+
+    def action_cancel(self):
+        result = super().action_cancel()
+
+        for order in self:
+            if order.loyalty_points_processed:
+                if order.loyalty_points_awarded > 0 and order.loyalty_account_id:
+                    order.loyalty_account_id.reverse_points(
+                        order.loyalty_points_awarded,
+                        'Points reversed from cancelled order ' + order.name
+                    )
+
+                order.write({
+                    'loyalty_points_processed': False,
+                    'loyalty_points_awarded': 0,
+                })
 
         return result
