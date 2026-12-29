@@ -14,6 +14,13 @@ class SaleOrder(models.Model):
         readonly=True
     )
 
+    loyalty_points_reversed = fields.Boolean(
+    string='Loyalty Points Reversed',
+    default=False,
+    copy=False,
+    readonly=True
+    )
+
     loyalty_points_awarded = fields.Integer(
         string='Loyalty Points Awarded',
         default=0,
@@ -29,7 +36,6 @@ class SaleOrder(models.Model):
     )
 
     def action_confirm(self):
-        # Vérifier la devise de l'entreprise
         for order in self:
             if order.company_id.currency_id.name != 'TND':
                 raise UserError(
@@ -40,15 +46,12 @@ class SaleOrder(models.Model):
         result = super().action_confirm()
 
         for order in self:
-
-            # Éviter une double attribution
             if order.loyalty_points_processed:
                 continue
 
             partner = order.partner_id.commercial_partner_id
             company = order.company_id
 
-            # Convertir le montant en TND si nécessaire
             order_date = (
                 order.date_order.date()
                 if order.date_order
@@ -62,14 +65,11 @@ class SaleOrder(models.Model):
                 order_date
             )
 
-            # 1 point pour chaque tranche complète de 10 DT
             points = math.floor(amount_tnd / 10)
-
             account = False
+            awarded_points = 0
 
             if points > 0:
-
-                # Chercher le compte, même s'il est désactivé
                 account = self.env['customer.loyalty'].with_context(
                     active_test=False
                 ).search(
@@ -77,27 +77,30 @@ class SaleOrder(models.Model):
                     limit=1
                 )
 
-                # Réactiver le compte s'il existe
-                if account and not account.active:
-                    account.write({'active': True})
+                if account:
+                    # Ne pas attribuer de points à un compte inactif.
+                    if account.active:
+                        account.add_points(
+                            points,
+                            'Points earned from order ' + order.name
+                        )
+                        awarded_points = points
 
-                # Créer un compte uniquement s'il n'existe pas
-                if not account:
+                else:
                     account = self.env['customer.loyalty'].create({
                         'name': 'Loyalty - ' + partner.name,
                         'partner_id': partner.id,
                     })
 
-                # Ajouter les points et enregistrer la transaction
-                account.add_points(
-                    points,
-                    'Points earned from order ' + order.name
-                )
+                    account.add_points(
+                        points,
+                        'Points earned from order ' + order.name
+                    )
+                    awarded_points = points
 
-            # Marquer la commande comme traitée
             order.write({
                 'loyalty_points_processed': True,
-                'loyalty_points_awarded': points,
+                'loyalty_points_awarded': awarded_points,
                 'loyalty_account_id': account.id if account else False,
             })
 
@@ -107,16 +110,21 @@ class SaleOrder(models.Model):
         result = super().action_cancel()
 
         for order in self:
-            if order.loyalty_points_processed:
-                if order.loyalty_points_awarded > 0 and order.loyalty_account_id:
+            if (
+                order.loyalty_points_processed
+                and not order.loyalty_points_reversed
+            ):
+                if (
+                    order.loyalty_points_awarded > 0
+                    and order.loyalty_account_id
+                ):
                     order.loyalty_account_id.reverse_points(
                         order.loyalty_points_awarded,
                         'Points reversed from cancelled order ' + order.name
                     )
 
                 order.write({
-                    'loyalty_points_processed': False,
-                    'loyalty_points_awarded': 0,
+                    'loyalty_points_reversed': True,
                 })
 
         return result

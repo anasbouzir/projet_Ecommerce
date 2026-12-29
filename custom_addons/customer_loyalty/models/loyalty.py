@@ -24,6 +24,12 @@ class CustomerLoyalty(models.Model):
         readonly=True
     )
 
+    points_debt = fields.Integer(
+    string='Points Debt',
+    default=0,
+    readonly=True
+    )
+
     active = fields.Boolean(
         string='Active',
         default=True
@@ -45,7 +51,13 @@ class CustomerLoyalty(models.Model):
             if points <= 0:
                 raise ValidationError("Points must be positive.")
 
-            account.points_balance += points
+            debt_paid = min(points, account.points_debt)
+            available_points = points - debt_paid
+
+            account.write({
+                'points_debt': account.points_debt - debt_paid,
+                'points_balance': account.points_balance + available_points,
+            })
 
             self.env['customer.loyalty.transaction'].create({
                 'account_id': account.id,
@@ -76,8 +88,12 @@ class CustomerLoyalty(models.Model):
             if points <= 0:
                 raise ValidationError("Points must be positive.")
 
+            points_to_remove = min(points, account.points_balance)
+            debt_to_add = points - points_to_remove
+
             account.write({
-                'points_balance': account.points_balance - points
+                'points_balance': account.points_balance - points_to_remove,
+                'points_debt': account.points_debt + debt_to_add,
             })
 
             self.env['customer.loyalty.transaction'].create({
