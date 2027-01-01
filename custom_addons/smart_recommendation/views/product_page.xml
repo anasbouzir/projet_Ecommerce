@@ -1,0 +1,19 @@
+<odoo>
+  <template id="product_recommendations" inherit_id="website_sale.product">
+    <xpath expr="//*[@id='product_detail']" position="after">
+      <t t-set="recos" t-value="product.get_smart_recommendations()"/>
+      <div class="container my-4" t-if="recos">
+        <h4>Recommandé pour vous</h4>
+        <div class="row">
+          <div class="col-6 col-md-3" t-foreach="recos" t-as="item">
+            <a t-att-href="item.website_url">
+              <img class="img-fluid" t-att-alt="item.name"
+                   t-attf-src="/web/image/product.template/#{item.id}/image_256"/>
+              <p t-out="item.name"/>
+            </a>
+          </div>
+        </div>
+      </div>
+    </xpath>
+  </template>
+</odoo>

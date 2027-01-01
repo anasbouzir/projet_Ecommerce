@@ -1,5 +1,21 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
-*.pyc
-*.pyo
-.DS_Store
+*.py[cod]
+
+# Database and backups
+*.dump
+*.sql
+*.zip
+*.log
+apple_store_*/
+database_backup/
+filestore/
+
+# IDE
+.idea/
 .vscode/

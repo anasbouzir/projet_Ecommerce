@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SmartShop AI</title>
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet">
+</head>
+<body>
+  <h1>SmartShop AI</h1>
+  <script type="module">
+    import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+    createChat({
+      webhookUrl: 'http://localhost:5678/webhook/3b6baabc-255d-44b8-8574-52a5e011ef40/chat',
+      loadPreviousSession: false,
+      initialMessages: ['Bonjour 👋', 'Je suis l’assistant SmartShop AI. Que cherchez-vous ?'],
+      i18n: { en: {
+        title: 'SmartShop AI',
+        subtitle: 'Posez vos questions sur nos produits.',
+        inputPlaceholder: 'Écrivez votre question...',
+        getStarted: 'Nouvelle conversation',
+        footer: ''
+      } }
+    });
+  </script>
+</body>
+</html>
