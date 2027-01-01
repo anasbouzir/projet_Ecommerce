@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Loyalty Accounts: List View -->
+    <record id="view_customer_loyalty_list" model="ir.ui.view">
+        <field name="name">customer.loyalty.list</field>
+        <field name="model">customer.loyalty</field>
+        <field name="arch" type="xml">
+            <list string="Loyalty Accounts">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="points_balance"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Loyalty Accounts: Form View -->
+    <record id="view_customer_loyalty_form" model="ir.ui.view">
+        <field name="name">customer.loyalty.form</field>
+        <field name="model">customer.loyalty</field>
+        <field name="arch" type="xml">
+            <form string="Loyalty Account">
+                <header>
+    <button name="action_open_add_points"
+            type="object"
+            string="Add Points"
+            class="btn-primary"/>
+
+    <button name="action_open_redeem_points"
+            type="object"
+            string="Redeem Points"
+            class="btn-secondary"/>
+</header>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="partner_id"/>
+                        <field name="points_balance"/>
+                        <field name="active"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Transactions">
+                            <field name="transaction_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="transaction_type"/>
+                                    <field name="points"/>
+                                    <field name="description"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Loyalty Transactions: List View -->
+    <record id="view_customer_loyalty_transaction_list" model="ir.ui.view">
+        <field name="name">customer.loyalty.transaction.list</field>
+        <field name="model">customer.loyalty.transaction</field>
+        <field name="arch" type="xml">
+            <list string="Loyalty Transactions">
+                <field name="account_id"/>
+                <field name="transaction_type"/>
+                <field name="points"/>
+                <field name="description"/>
+                <field name="date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Loyalty Accounts Action -->
+    <record id="action_customer_loyalty" model="ir.actions.act_window">
+        <field name="name">Loyalty Accounts</field>
+        <field name="res_model">customer.loyalty</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Loyalty Transactions Action -->
+    <record id="action_customer_loyalty_transaction" model="ir.actions.act_window">
+        <field name="name">Loyalty Transactions</field>
+        <field name="res_model">customer.loyalty.transaction</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_customer_loyalty_root"
+              name="Customer Loyalty"
+              sequence="10"/>
+
+    <menuitem id="menu_customer_loyalty_accounts"
+              name="Loyalty Accounts"
+              parent="menu_customer_loyalty_root"
+              action="action_customer_loyalty"
+              sequence="1"/>
+
+    <menuitem id="menu_customer_loyalty_transactions"
+              name="Loyalty Transactions"
+              parent="menu_customer_loyalty_root"
+              action="action_customer_loyalty_transaction"
+              sequence="2"/>
+<record id="view_customer_loyalty_points_wizard" model="ir.ui.view">
+    <field name="name">customer.loyalty.points.wizard.form</field>
+    <field name="model">customer.loyalty.points.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Loyalty Points">
+            <group>
+                <field name="account_id" readonly="1"/>
+                <field name="operation" invisible="1"/>
+                <field name="points"/>
+                <field name="description"/>
+            </group>
+            <footer>
+                <button name="action_confirm"
+                        type="object"
+                        string="Confirm"
+                        class="btn-primary"/>
+                <button string="Cancel"
+                        special="cancel"
+                        class="btn-secondary"/>
+            </footer>
+        </form>
+    </field>
+</record>
+</odoo>
