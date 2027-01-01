@@ -1,0 +1,164 @@
+{
+  "name": "SmartShop AI Shopping Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -576,
+        -176
+      ],
+      "id": "fd798b54-f722-403d-b9f9-3151dce74b34",
+      "name": "When chat message received",
+      "webhookId": "3b6baabc-255d-44b8-8574-52a5e011ef40"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Tu es l'assistant de SmartShop AI, une boutique en ligne de produits électroniques.\nRéponds dans la langue du client, de façon courte et polie.\nPour les prix et le stock, utilise toujours search_products. N'invente jamais.\nLes prix sont en dollars ($), hors taxes.\nSi aucun produit n'est trouvé, dis-le clairement.\nTu ne peux pas encore suivre les commandes ni contacter le support."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -336,
+        -176
+      ],
+      "id": "c84628e8-cd7c-49b4-a4b4-9c1291be243a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -464,
+        32
+      ],
+      "id": "af23f99c-ff1a-4b82-91ee-771faf5b8c76",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "B9MJcvTF6jKh2mq3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search products in Odoo. Can filter by keyword and maximum price, and sort by price. Use an empty keyword to search all products.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8069/json/2/product.template/search_read",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "smartshop"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  domain: [[\"sale_ok\",\"=\",true],\n    [\"name\",\"ilike\", $fromAI(\"keyword\",\"Product name, brand or type. Empty for all\",\"string\",\"\")],\n    [\"list_price\",\"<=\", Number($fromAI(\"max_price\",\"Customer max budget, digits only\",\"string\",\"1000000\")) || 1000000]],\n  fields: [\"name\",\"list_price\",\"qty_available\",\"description_sale\"],\n  order: $fromAI(\"order\",\"list_price asc for cheapest, list_price desc for most expensive\",\"string\",\"list_price asc\") || \"list_price asc\",\n  limit: 5\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -176,
+        32
+      ],
+      "id": "452c2184-21b4-4261-969e-6b631721ec48",
+      "name": "search_products",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIie4QszFkQZRx6q",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -320,
+        32
+      ],
+      "id": "18c950ac-c96e-44e1-935d-b5e89636427b",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_products": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e36351be-af01-4a28-b00b-9f9d00a28bb6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea49f1790c888c135da9c1c1b139551998afc32408b52cfa63f5d56941e3a4f8"
+  },
+  "nodeGroups": [],
+  "id": "6p6bwFatRHV6vw3e",
+  "tags": []
+}
