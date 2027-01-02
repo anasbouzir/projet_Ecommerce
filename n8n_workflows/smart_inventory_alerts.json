@@ -1,0 +1,188 @@
+{
+  "name": "Smart Inventory Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "098166d6-375d-4769-9e48-d010ae9834c8",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "357590f2-f441-4857-afc0-4def74f31193",
+      "name": "Webhook",
+      "webhookId": "098166d6-375d-4769-9e48-d010ae9834c8"
+    },
+    {
+      "parameters": {
+        "authentication": "odooApi",
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "=product.product",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "140db203-7d45-4357-b67a-e8bd70eef670",
+      "name": "Get many records",
+      "credentials": {
+        "odooApi": {
+          "id": "9q4XvwuCozNpftF5",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookItem = $('Webhook').first()?.json ?? {};\nconst threshold = Number(webhookItem.body?.threshold ?? webhookItem.threshold ?? 5);\n\nconst alerts = [];\nfor (const item of $input.all()) {\n  const p = item.json ?? {};\n  const qty = Number(p.qty_available ?? p.free_qty ?? 0);\n\n  if (qty <= threshold) {\n    alerts.push({\n      json: {\n        product_id: p.id,\n        name: p.name,\n        qty_available: qty,\n        threshold,\n        suggested_qty: Math.max(10, threshold * 2 - qty),\n        alert: true,\n      },\n    });\n  }\n}\n\nreturn alerts;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7dcb0231-7f04-4d38-968e-b9b1051ced7f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c215f6f8-a94c-4e2b-9e8d-5af38d062fda",
+              "leftValue": "={{ $json.alert }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "4fb15a38-0f23-4acd-a23d-a05fe8a87d4f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"status\": \"low_stock_alert\",\n  \"product_id\": {{ $json.product_id }},\n  \"suggested_qty\": {{ $json.suggested_qty }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "ed284fb4-9b3d-4028-a976-f7300fc5773b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        896,
+        96
+      ],
+      "id": "85dcb335-c2db-4b67-8640-81b737ab553f",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get many records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many records": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3f5cd377-561b-4445-8578-0ef093909d70",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "58f4f06fbd0d9088e338b41f21106c7a6e9c59fa9344f37b4e5aec1e14c752cb"
+  },
+  "nodeGroups": [],
+  "id": "KanLWy81OWLAoW1w",
+  "tags": []
+}
